@@ -309,6 +309,20 @@ html.look-andalus.dark{--bg:#10242A;--ink:#F3EBDA;--soft:#B4C2C5;--card:#1A343B;
 .look-andalus .scard .num.long{font-size:9.5px}
 .look-andalus .badge{width:40px;height:40px}
 .look-andalus .scard .arname{color:var(--info-ink);line-height:2.1;margin:0 0 3px}
+/* compact home: three arches a row, Arabic name, number and stars only */
+.look-andalus .grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 8px}
+.look-andalus .scard{padding:4px;border-radius:70px 70px 12px 12px}
+.look-andalus .sin{padding:10px 3px 7px;border-radius:66px 66px 9px 9px;justify-content:flex-start}
+.look-andalus .scard .num{width:34px;height:34px;font-size:11px}
+.look-andalus .scard .num.long{font-size:7.5px}
+.look-andalus .scard .arname{font-size:clamp(17px,5.4vw,23px);line-height:2;margin:0;white-space:nowrap}
+.look-andalus .scard .enname,.look-andalus .scard .sub{display:none}
+.look-andalus .scard .st3 svg{width:13px;height:13px}
+.look-andalus .scard .stars{margin-top:0;letter-spacing:0}
+.look-andalus .arcade{height:78px}
+.look-andalus .hero{padding:6px 0 0}
+.look-andalus .hero h1{font-size:26px}
+.look-andalus .hero p{margin-top:0;font-size:14px}
 .look-andalus .top{padding-top:10px}
 .look-andalus .band{display:block;position:absolute;left:-16px;right:-16px;top:-16px;height:92px;z-index:-1;background:var(--bg)}
 .look-andalus .band svg{display:block;height:80px}
@@ -628,7 +642,7 @@ function zelSVG(id){
     <rect width="100%" height="100%" fill="url(#${id})"/><rect width="100%" height="100%" fill="url(#${id}g)"/></svg>`;
 }
 function arcadeSVG(){
-  let o = `<svg class="arcade" viewBox="0 0 358 104" aria-hidden="true"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0A3C42"/><stop offset="1" stop-color="#17808A"/></linearGradient>
+  let o = `<svg class="arcade" viewBox="0 12 358 92" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0A3C42"/><stop offset="1" stop-color="#17808A"/></linearGradient>
     <pattern id="stuc" width="14" height="14" patternUnits="userSpaceOnUse"><rect width="14" height="14" fill="#EADCC0"/><path d="M7 1l6 6-6 6-6-6z" fill="none" stroke="#D2BF98"/></pattern></defs><rect width="358" height="104" fill="url(#stuc)"/>`;
   const r = 36, r2 = 52, cy = 50, a0 = Math.asin(24/r), hw = Math.sqrt(r*r - 576), n = 17, step = (Math.PI + 2*a0)/n, f = x=>x.toFixed(1);
   [62, 179, 296].forEach((cx, ai)=>{
@@ -1340,7 +1354,7 @@ function renderHome(app){
     $("#ord").textContent = S.order === "desc" ? "↑ 114 → 78" : "↓ 78 → 114";
     $("#sgrid").innerHTML = visibleSurahs().map(s=>{
       const i = INFO[s.n], st = starCount(s.n), c = colorOf(s.n);
-      return `<button class="scard" data-n="${s.n}" style="--c:${c}"><div class="sin">
+      return `<button class="scard" data-n="${s.n}" style="--c:${c}" aria-label="${s.tr}, ${i.name}"><div class="sin">
         <span class="num${s.ref ? " long" : ""}">${s.ref || s.n}</span>
         <div class="ar arname">${ARV[s.n] || s.ar}</div>
         <div class="sinfo"><div class="enname">${s.tr}</div>

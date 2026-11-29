@@ -309,6 +309,20 @@ html.look-andalus.dark{--bg:#10242A;--ink:#F3EBDA;--soft:#B4C2C5;--card:#1A343B;
 .look-andalus .scard .num.long{font-size:9.5px}
 .look-andalus .badge{width:40px;height:40px}
 .look-andalus .scard .arname{color:var(--info-ink);line-height:2.1;margin:0 0 3px}
+/* compact home: three arches a row, Arabic name, number and stars only */
+.look-andalus .grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 8px}
+.look-andalus .scard{padding:4px;border-radius:70px 70px 12px 12px}
+.look-andalus .sin{padding:10px 3px 7px;border-radius:66px 66px 9px 9px;justify-content:flex-start}
+.look-andalus .scard .num{width:34px;height:34px;font-size:11px}
+.look-andalus .scard .num.long{font-size:7.5px}
+.look-andalus .scard .arname{font-size:clamp(17px,5.4vw,23px);line-height:2;margin:0;white-space:nowrap}
+.look-andalus .scard .enname,.look-andalus .scard .sub{display:none}
+.look-andalus .scard .st3 svg{width:13px;height:13px}
+.look-andalus .scard .stars{margin-top:0;letter-spacing:0}
+.look-andalus .arcade{height:78px}
+.look-andalus .hero{padding:6px 0 0}
+.look-andalus .hero h1{font-size:26px}
+.look-andalus .hero p{margin-top:0;font-size:14px}
 .look-andalus .top{padding-top:10px}
 .look-andalus .band{display:block;position:absolute;left:-16px;right:-16px;top:-16px;height:92px;z-index:-1;background:var(--bg)}
 .look-andalus .band svg{display:block;height:80px}

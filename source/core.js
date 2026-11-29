@@ -61,7 +61,7 @@ function zelSVG(id){
     <rect width="100%" height="100%" fill="url(#${id})"/><rect width="100%" height="100%" fill="url(#${id}g)"/></svg>`;
 }
 function arcadeSVG(){
-  let o = `<svg class="arcade" viewBox="0 0 358 104" aria-hidden="true"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0A3C42"/><stop offset="1" stop-color="#17808A"/></linearGradient>
+  let o = `<svg class="arcade" viewBox="0 12 358 92" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0A3C42"/><stop offset="1" stop-color="#17808A"/></linearGradient>
     <pattern id="stuc" width="14" height="14" patternUnits="userSpaceOnUse"><rect width="14" height="14" fill="#EADCC0"/><path d="M7 1l6 6-6 6-6-6z" fill="none" stroke="#D2BF98"/></pattern></defs><rect width="358" height="104" fill="url(#stuc)"/>`;
   const r = 36, r2 = 52, cy = 50, a0 = Math.asin(24/r), hw = Math.sqrt(r*r - 576), n = 17, step = (Math.PI + 2*a0)/n, f = x=>x.toFixed(1);
   [62, 179, 296].forEach((cx, ai)=>{
@@ -773,7 +773,7 @@ function renderHome(app){
     $("#ord").textContent = S.order === "desc" ? "↑ 114 → 78" : "↓ 78 → 114";
     $("#sgrid").innerHTML = visibleSurahs().map(s=>{
       const i = INFO[s.n], st = starCount(s.n), c = colorOf(s.n);
-      return `<button class="scard" data-n="${s.n}" style="--c:${c}"><div class="sin">
+      return `<button class="scard" data-n="${s.n}" style="--c:${c}" aria-label="${s.tr}, ${i.name}"><div class="sin">
         <span class="num${s.ref ? " long" : ""}">${s.ref || s.n}</span>
         <div class="ar arname">${ARV[s.n] || s.ar}</div>
         <div class="sinfo"><div class="enname">${s.tr}</div>
