@@ -4,6 +4,13 @@ A web app that helps children learn short parts of the Quran one surah at a time
 
 Modes: Review, Listen & Repeat, Hide & Reveal, Memorize, Words, Games and Meaning, with four reciters, a daily plan, and two designs (Andalus and Clean).
 
+## Two pages
+
+- `index.html`: English interface, with meanings, word meanings and stories.
+- `ar.html`: Arabic interface, right-to-left, with no meanings (the Meaning tab, the EN buttons, word meanings and the meaning games are left out).
+
+Both pages tell browsers not to translate them. Automatic translation rewrote the Quran text on screen, changing letters and marks.
+
 ## Running it
 
 It is a static site: `index.html` plus the audio in `a40/`. There is no server, account or tracking. Stars, the plan and settings are saved only in each visitor's own browser.
@@ -26,6 +33,6 @@ To host it with GitHub Pages: Settings → Pages → Deploy from a branch → `m
 
 ## Files
 
-- `index.html`: the whole app (built from the parts in `source/`, with the text and timings embedded).
+- `index.html`, `ar.html`: the whole app in each language (built from the parts in `source/`, with the text and timings embedded; `source/ar_dict.py` holds the Arabic interface text).
 - `a40/<reciter>/<surah>.mp3`: one audio file per surah per reciter.
 - `source/`: the HTML/CSS and JavaScript parts, for reading and editing.

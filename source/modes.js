@@ -7,7 +7,7 @@ RENDER.review = function(panel, s){
     ${foldHTML(`
       <div class="orow"><span class="lbl">View</span>
         <div class="seg" id="view"><button data-v="cards">Cards</button><button data-v="mushaf">Mushaf</button></div></div>
-      <div class="orow"><span class="lbl">${Uc(s)}s</span>
+      <div class="orow"><span class="lbl">${Ups(s)}</span>
         <select id="from" aria-label="From ${U(s)}">${opts(rs.from)}</select><span class="lbl" style="min-width:0">to</span>
         <select id="to" aria-label="To ${U(s)}">${opts(rs.to)}</select>
         <button class="btn ghost small" id="allv">All</button></div>
@@ -15,7 +15,7 @@ RENDER.review = function(panel, s){
         <div class="seg" id="reps">${[1,2,3,5,0].map(r=>`<button data-v="${r}">${r?r+"×":"∞"}</button>`).join("")}</div></div>
       <div class="orow"><span class="lbl">Loop</span>
         <div class="seg" id="loop"><button data-v="verse">Each ${U(s)}</button><button data-v="all">Whole selection</button></div></div>
-      <div class="orow"><span class="lbl">Meaning</span>${meanSegHTML()}</div>`)}
+      ${AR ? "" : `<div class="orow"><span class="lbl">Meaning</span>${meanSegHTML()}</div>`}`)}
     <p class="hint" id="rvhint"></p>
     <div id="rv"></div>
     <div class="player"><div class="pinner">
@@ -24,7 +24,7 @@ RENDER.review = function(panel, s){
       <button class="pbtn ghost" id="pstop" aria-label="Stop">${ICO.stop}</button>
     </div></div>`;
 
-  const rangeLabel = ()=> (rs.from===1 && rs.to===n ? (s.pt ? "Whole verse" : "Whole surah") : `${Uc(s)}s ${rs.from}–${rs.to}`) + ` · ${RECITERS[S.reciter].name}`;
+  const rangeLabel = ()=> (rs.from===1 && rs.to===n ? (s.pt ? "Whole verse" : "Whole surah") : AR ? `${s.pt ? "المقاطع" : "الآيات"} ${rs.from}–${rs.to}` : `${Uc(s)}s ${rs.from}–${rs.to}`) + ` · ${AR ? RECITERS[S.reciter].ar : RECITERS[S.reciter].name}`;
   function drawText(){
     const out = i => (i<rs.from || i>rs.to) ? " out" : "";
     const bism = hasBism(s) ? `<div class="ar bism tap" id="bism">${wordsHTML(BISM_V)}</div>` : "";
@@ -37,11 +37,11 @@ RENDER.review = function(panel, s){
       $("#rv").innerHTML = bism +
         s.v.map((v,i)=>`<div class="verse${out(i+1)}" data-i="${i+1}">
           <div class="vbody"><div class="ar">${wordsHTML(v)}</div>
-            ${S.showTr?`<div class="translit ltr">${esc(v[2])}</div>`:""}
-            ${S.showMn?`<div class="vmean" ${meanAttr(i+1)}>${meanInner(v)}</div>`:`<div class="trbox" ${meanAttr(i+1)} hidden>${meanInner(v)}</div>`}
-          </div><div class="vside"><div class="badge">${numLbl(s, i+1)}</div>${S.showMn?"":`<button class="enbtn" aria-label="Show meaning">EN</button>`}</div></div>`).join("");
+            ${S.showTr && !AR?`<div class="translit ltr">${esc(v[2])}</div>`:""}
+            ${AR ? "" : S.showMn?`<div class="vmean" ${meanAttr(i+1)}>${meanInner(v)}</div>`:`<div class="trbox" ${meanAttr(i+1)} hidden>${meanInner(v)}</div>`}
+          </div><div class="vside"><div class="badge">${numLbl(s, i+1)}</div>${S.showMn || AR?"":`<button class="enbtn" aria-label="Show meaning">EN</button>`}</div></div>`).join("");
     }
-    $("#rvhint").innerHTML = `Tap a ${U(s)} to hear it. Tap again to pause.` + (S.view === "mushaf" ? ` Tap its number for the meaning.` : S.showMn ? "" : ` Tap <b>EN</b> for the meaning.`);
+    $("#rvhint").innerHTML = AR ? `اضغط على ${s.pt ? "مقطع لتسمعه" : "آية لتسمعها"}، واضغط مرة أخرى للإيقاف المؤقت.` : `Tap a ${U(s)} to hear it. Tap again to pause.` + (S.view === "mushaf" ? ` Tap its number for the meaning.` : S.showMn ? "" : ` Tap <b>EN</b> for the meaning.`);
   }
   const sumUp = foldOpts("review", ()=>[S.view === "mushaf" ? "Mushaf" : "Cards", rs.from===1 && rs.to===n ? "All" : `${rs.from}–${rs.to}`, S.reps ? S.reps+"×" : "∞"].join(" · "));
   function syncOpts(){ segOn("view", S.view); segOn("reps", S.reps); segOn("loop", S.loop); sumUp(); }
@@ -65,7 +65,7 @@ RENDER.review = function(panel, s){
   };
   async function playOne(i, sub){
     const el = elFor(i); hl(el);
-    $("#pst1").textContent = i ? `${Uc(s)} ${i} of ${n}` : "Bismillah";
+    $("#pst1").textContent = i ? (AR ? `${vName(s, i)} من ${n}` : `${Uc(s)} ${i} of ${n}`) : "Bismillah";
     $("#pst2").textContent = sub || rangeLabel();
     await playKey(i ? key(s.n,i) : BISM_KEY, el ? wordCb(el) : null);
   }
@@ -89,7 +89,7 @@ RENDER.review = function(panel, s){
     const en = e.target.closest(".enbtn");
     if(en){ const tb = en.closest(".verse").querySelector(".trbox"); tb.hidden = !tb.hidden; en.classList.toggle("on", !tb.hidden); return; }
     const mk = e.target.closest(".mk");
-    if(mk) return showTrans(s, +mk.closest("[data-i]").dataset.i);
+    if(mk && !AR) return showTrans(s, +mk.closest("[data-i]").dataset.i);
     const hit = e.target.closest("#bism, [data-i]");
     if(hit && hit.classList.contains("playing") && pstate!=="idle"){ $("#pp").click(); return; }
     if(e.target.closest("#bism")) return run([], true);
@@ -150,15 +150,15 @@ RENDER.memorize = function(panel, s){
   onStopHooks.push(()=>sayIcon("idle"));
   function show(play){
     const n = s.v.length, v = s.v[ms.i-1];
-    $("#cnt").textContent = `${Uc(s)} ${ms.i} of ${n}`;
+    $("#cnt").textContent = AR ? `${vName(s, ms.i)} من ${n}` : `${Uc(s)} ${ms.i} of ${n}`;
     $("#pg").style.width = (ms.i/n*100)+"%";
     $("#vt").innerHTML = `${v[0]} <span style="font-size:.7em">${vMark(s, ms.i)}</span>`;
     if(ms.shown !== ms.i){ if(ms.shown) pageTurn($("#vt"), ms.i < ms.shown); ms.shown = ms.i; }
-    $("#tl").textContent = v[2];
+    $("#tl").textContent = AR ? "" : v[2]; if(AR){ $("#tl").hidden = true; $("#en").parentNode.hidden = true; }
     fillMean($("#mtr"), s, ms.i); $("#mtr").hidden = !ms.en; $("#en").classList.toggle("on", !!ms.en);
     $("#prev").disabled = ms.i===1;
     $("#next").innerHTML = ms.i===n ? "🎉" : ICO.next;
-    $("#earl").textContent = (ms.earlier ? "Hide earlier " : "Show earlier ") + U(s) + "s";
+    $("#earl").textContent = AR ? (ms.earlier ? "إخفاء ما سبق" : "إظهار ما سبق") : (ms.earlier ? "Hide earlier " : "Show earlier ") + U(s) + "s";
     $("#early").innerHTML = ms.earlier && ms.i>1 ? s.v.slice(0, ms.i-1).map((x,j)=>`<div class="ar">${x[0]} ${vMark(s, j+1)}</div>`).join("") : "";
     if(play && ms.auto && play !== "keep") say(); else if(play !== "keep") stopAudio();
   }
@@ -187,7 +187,7 @@ RENDER.repeat = function(panel, s){
     ${foldHTML(`
       <div class="orow"><span class="lbl">View</span>
         <div class="seg" id="rview"><button data-v="cards">Card</button><button data-v="mushaf">Mushaf</button></div></div>
-      <div class="orow"><span class="lbl">${Uc(s)}s</span>
+      <div class="orow"><span class="lbl">${Ups(s)}</span>
         <select id="from" aria-label="From ${U(s)}">${opts(ms.from)}</select><span class="lbl" style="min-width:0">to</span>
         <select id="to" aria-label="To ${U(s)}">${opts(ms.to)}</select>
         <button class="btn ghost small" id="allv">All</button></div>
@@ -233,18 +233,20 @@ RENDER.repeat = function(panel, s){
   const wordCb = ()=>{ const el = curEl(); return w=>{ if(!el) return; el.querySelectorAll(".wd.on").forEach(x=>x.classList.remove("on")); if(w){ const x=el.querySelector(`.wd[data-w="${w}"]`); if(x) x.classList.add("on"); } }; };
   const setStatus = (cls, txt)=>{ $("#st").innerHTML = txt ? `<span class="status ${cls || "idle"}">${txt}</span>` : ""; };
   const whole = ()=> ms.from<=1 && ms.to===n;
-  const nameOf = i => i===0 ? "Bismillah" : U(s)+" "+i;
-  const rangeName = ()=> ms.to===0 ? "Bismillah" : ms.from===0 ? `Bismillah to ${U(s)} ${ms.to}` : ms.from===ms.to ? `${U(s)} ${ms.from}` : `${U(s)}s ${ms.from}–${ms.to}`;
+  const nameOf = i => i===0 ? "Bismillah" : vName(s, i);
+  const rangeName = ()=> AR ? (ms.to===0 ? "البسملة" : ms.from===0 ? `البسملة إلى ${vName(s, ms.to)}` : ms.from===ms.to ? vName(s, ms.from) : `${s.pt ? "المقاطع" : "الآيات"} ${ms.from}–${ms.to}`)
+    : ms.to===0 ? "Bismillah" : ms.from===0 ? `Bismillah to ${U(s)} ${ms.to}` : ms.from===ms.to ? `${U(s)} ${ms.from}` : `${U(s)}s ${ms.from}–${ms.to}`;
   const vkey = i => i===0 ? BISM_KEY : key(s.n, i);
   const sumUp = foldOpts("repeat", ()=>[whole() ? "All" : rangeName().replace(/^(verse|part)s? /, ""), L.method==="build" ? "Build up" : "One by one", L.reps+"×"].join(" · "));
   const vtHTML = i => i===0 ? `<span>${wordsHTML(BISM_V)}</span>` : `<span>${wordsHTML(s.v[i-1])} <span style="font-size:.7em">${vMark(s, i)}</span></span>`;
   function show(){
     const tot = ms.to-ms.from+1, pos = ms.i-ms.from+1;
-    const nm = ms.i===0 ? "Bismillah" : `${Uc(s)} ${ms.i}`;
-    $("#cnt").textContent = whole() ? (ms.i===0 ? "Bismillah" : `${Uc(s)} ${ms.i} of ${n}`) : (tot===1 ? nm : `${nm} · ${pos} of ${tot} (${rangeName()})`);
+    const nm = ms.i===0 ? "Bismillah" : AR ? vName(s, ms.i) : `${Uc(s)} ${ms.i}`;
+    $("#cnt").textContent = AR ? (whole() ? (ms.i===0 ? nm : `${nm} من ${n}`) : (tot===1 ? nm : `${nm} · ${pos} من ${tot} (${rangeName()})`))
+      : whole() ? (ms.i===0 ? "Bismillah" : `${Uc(s)} ${ms.i} of ${n}`) : (tot===1 ? nm : `${nm} · ${pos} of ${tot} (${rangeName()})`);
     $("#pg").style.width = (pos/tot*100)+"%";
     fillMean($("#rtr"), s, disp);
-    $("#renw").style.display = isMush() ? "none" : ""; $("#rtr").hidden = isMush() || !ms.en; $("#ren").classList.toggle("on", !!ms.en);
+    $("#renw").style.display = isMush() || AR ? "none" : ""; $("#rtr").hidden = isMush() || !ms.en; $("#ren").classList.toggle("on", !!ms.en);
     $("#vt").className = "ar"; $("#vt").innerHTML = vtHTML(disp);
     if(shownV !== disp){ if(shownV !== null && !isMush()) pageTurn($("#vt"), disp < shownV); shownV = disp; }
     if(isMush()){
@@ -285,12 +287,12 @@ RENDER.repeat = function(panel, s){
     try{
       while(id===runId){
         for(let r=1; r<=L.reps; r++){
-          const d = await listen(ms.i, `🎧 Listen${L.reps>1?` (${r}/${L.reps})`:""}`);
+          const d = await listen(ms.i, `🎧 ${AR ? "استمع" : "Listen"}${L.reps>1?` (${r}/${L.reps})`:""}`);
           await turn(d, "🗣️ Your turn!");
         }
         if(L.method==="build" && ms.i > ms.from){
           let total = 0;
-          for(let j=ms.from; j<=ms.i; j++) total += await listen(j, `🔗 All together: ${nameOf(ms.from)} to ${ms.i}`);
+          for(let j=ms.from; j<=ms.i; j++) total += await listen(j, AR ? `🔗 معًا: من ${nameOf(ms.from)} إلى ${nameOf(ms.i)}` : `🔗 All together: ${nameOf(ms.from)} to ${ms.i}`);
           if(!isMush()){ const a=[]; for(let j=ms.from; j<=ms.i; j++) a.push(vtHTML(j)); $("#vt").className = "ar chain"; $("#vt").innerHTML = a.join(" "); }
           await turn(total, "🗣️ Your turn: all together!");
         }
@@ -300,7 +302,7 @@ RENDER.repeat = function(panel, s){
           const first = whole() ? markDone(s.n,"repeat") : false;
           const a = ms.from, b = ms.to, nm = rangeName(), wh = whole();
           ms.i = ms.from; runId++; idle();
-          toast(first? "Amazing! You earned a ⭐ for Listen & Repeat!" : (wh? "Amazing work! 🎉" : `Great job on ${nm}! 🎉`), true);
+          toast(first? "Amazing! You earned a ⭐ for Listen & Repeat!" : (wh? "Amazing work! 🎉" : AR ? `أحسنت في ${nm}! 🎉` : `Great job on ${nm}! 🎉`), true);
           planNote(s.n, a, b, n, true);
           return;
         }
@@ -359,7 +361,7 @@ RENDER.hide = function(panel, s){
     $("#hv").innerHTML = s.v.map((v,i)=>{
       const words = v[0].split(/\s+/);
       return `<div class="verse hverse" data-i="${i+1}">
-        <div class="vside"><button class="mini" data-say="${i+1}" aria-label="Listen to ${U(s)} ${i+1}">${ICO.sound}</button><button class="enbtn" data-en="1" aria-label="Show meaning">EN</button></div>
+        <div class="vside"><button class="mini" data-say="${i+1}" aria-label="Listen to ${U(s)} ${i+1}">${ICO.sound}</button>${AR ? "" : `<button class="enbtn" data-en="1" aria-label="Show meaning">EN</button>`}</div>
         <div class="words">${ms.level==="verse" ? `<span class="w hw hid wv">${v[0]}</span>` : words.map((w,j)=>{
           let hide = true;
           if(ms.level==="easy") hide = (j % 2 === 1) || (words.length===1);

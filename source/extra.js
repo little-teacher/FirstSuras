@@ -4,12 +4,12 @@ RENDER.words = function(panel, s){
   const card = (i)=>{ const v = vOf(s, i), gl = v[4].split(";");
     return `<div class="wcard" data-i="${i}">
       <button class="mini" data-say="${i}" aria-label="Listen to ${i ? U(s)+" "+i : "Bismillah"}">${ICO.sound}</button>
-      <div class="wtiles">${v[0].split(/\s+/).map((w,j)=>`<button class="wt ${ms.all?"show":""}" data-w="${j+1}"><span class="ar">${w}</span><span class="wg">${esc(gl[j]||"")}</span></button>`).join("")}
+      <div class="wtiles">${v[0].split(/\s+/).map((w,j)=>`<button class="wt ${ms.all?"show":""}" data-w="${j+1}"><span class="ar">${w}</span>${AR ? "" : `<span class="wg">${esc(gl[j]||"")}</span>`}</button>`).join("")}
         ${i && vMark(s, i) ? `<span class="ar" style="font-size:20px;align-self:center">${vMark(s, i)}</span>` : ""}</div>
     </div>`; };
   panel.innerHTML = `
-    <div class="bar"><button class="btn ghost small" id="wall"></button></div>
-    <p class="hint">Tap a word to hear it and see what it means. Tap the speaker to hear the whole ${U(s)}. <span class="ainote">Word meanings are written by AI.</span></p>
+    <div class="bar" ${AR ? "hidden" : ""}><button class="btn ghost small" id="wall"></button></div>
+    <p class="hint">Tap a word to hear it and see what it means. Tap the speaker to hear the whole ${U(s)}. ${AR ? "" : `<span class="ainote">Word meanings are written by AI.</span>`}</p>
     <div id="wv">${hasBism(s) ? card(0) : ""}${s.v.map((_,i)=>card(i+1)).join("")}</div>`;
   const lab = ()=>{ $("#wall").textContent = ms.all ? "Hide all meanings" : "Show all meanings"; };
   lab();
@@ -42,7 +42,7 @@ const GAMES = [
   {id:"mean",   icon:"💡", name:"Match the meaning",  desc:"Match a verse with its meaning."},
   {id:"vocab",  icon:"🔤", name:"Word meanings",      desc:"What does this word mean?"},
   {id:"pairs",  icon:"🃏", name:"Memory pairs",       desc:"Find each word and its meaning."}
-];
+].filter(g=>!(AR && ["mean","vocab","pairs"].includes(g.id)));
 RENDER.games = function(panel, s){
   const n = s.v.length, G = S.games, half = Math.ceil(n/2);
   const ms = modeState["gam"+s.n] = modeState["gam"+s.n] || {part:"all", from:1, to:n};
@@ -61,7 +61,8 @@ RENDER.games = function(panel, s){
   const take = pool => shuffle(pool).slice(0, G.count);
   const bestKey = id => s.n+":"+id+":"+G.diff;
   // Ayat al-Kursi is one verse in parts, so the games talk about "parts" there
-  const T = t => s.pt ? t.replace(/\bverses\b/g, "parts").replace(/\bverse\b/g, "part").replace(/\bVerses\b/g, "Parts").replace(/\bVerse\b/g, "Part") : t;
+  const T = t => !s.pt ? t : AR ? t.replace(/الآيات/g, "المقاطع").replace(/الآية/g, "المقطع").replace(/آيات/g, "مقاطع").replace(/آية/g, "مقطع")
+    : t.replace(/\bverses\b/g, "parts").replace(/\bverse\b/g, "part").replace(/\bVerses\b/g, "Parts").replace(/\bVerse\b/g, "Part");
   const tooFew = ()=>toast(T("Choose more verses to play this game."));
   panel.innerHTML = `<div id="garea"></div>`;
   const area = $("#garea");
@@ -75,11 +76,11 @@ RENDER.games = function(panel, s){
     area.innerHTML = `
       ${foldHTML(`
         <div class="orow"><span class="lbl">Level</span><div class="seg" id="gdiff"><button data-v="easy">Easy</button><button data-v="normal">Normal</button><button data-v="hard">Hard</button></div></div>
-        ${n >= 6 ? `<div class="orow"><span class="lbl">${Uc(s)}s</span><div class="seg" id="gpart"><button data-v="all">All</button><button data-v="h1">1st half</button><button data-v="h2">2nd half</button><button data-v="custom">Choose</button></div></div>
+        ${n >= 6 ? `<div class="orow"><span class="lbl">${Ups(s)}</span><div class="seg" id="gpart"><button data-v="all">All</button><button data-v="h1">1st half</button><button data-v="h2">2nd half</button><button data-v="custom">Choose</button></div></div>
         <div class="orow" id="gcust" ${ms.part==="custom"?"":"hidden"}><span class="lbl"></span><select id="gfrom" aria-label="From ${U(s)}">${opts(ms.from)}</select><span class="lbl" style="min-width:0">to</span><select id="gto" aria-label="To ${U(s)}">${opts(ms.to)}</select></div>` : ""}
         <div class="orow"><span class="lbl">Questions</span><div class="seg" id="gcount">${[5,10,20].map(c=>`<button data-v="${c}">${c}</button>`).join("")}</div></div>
         <div class="orow"><span class="lbl">Sound</span><div class="seg" id="gsound"><button data-v="1">On</button><button data-v="0">Off</button></div></div>`)}
-      <p class="hint">${a===1 && b===n ? `Playing with the whole ${s.pt ? "verse" : "surah"} (${n} ${U(s)}s).` : a===b ? `Playing with ${U(s)} ${a} only.` : `Playing with ${U(s)}s ${a}–${b}.`} Stars show your best score at this level.</p>
+      <p class="hint">${AR ? (a===1 && b===n ? `اللعب ب${s.pt ? "الآية كاملة" : "السورة كاملة"} (${countLbl(s, n)}).` : a===b ? `اللعب ب${vName(s, a)} فقط.` : `اللعب ب${s.pt ? "المقاطع" : "الآيات"} ${a}–${b}.`) : a===1 && b===n ? `Playing with the whole ${s.pt ? "verse" : "surah"} (${n} ${U(s)}s).` : a===b ? `Playing with ${U(s)} ${a} only.` : `Playing with ${U(s)}s ${a}–${b}.`} Stars show your best score at this level.</p>
       <div class="ggrid">${GAMES.map(g=>`<button class="gtile" data-g="${g.id}"><div class="gi">${g.icon}</div><div class="gn">${T(g.name)}</div><div class="gd">${T(g.desc)}</div><div class="gb">${stars(g.id)}</div></button>`).join("")}</div>`;
     segOn("gdiff", G.diff); segOn("gpart", ms.part); segOn("gcount", G.count); segOn("gsound", G.sound ? 1 : 0);
     foldOpts("games", ()=>[({easy:"Easy", normal:"Normal", hard:"Hard"})[G.diff], a===1 && b===n ? "All" : a===b ? String(a) : `${a}–${b}`, G.count+" questions"].concat(G.sound ? [] : ["sound off"]).join(" · "));
@@ -97,7 +98,7 @@ RENDER.games = function(panel, s){
     const pct = pctFixed != null ? pctFixed : (total ? Math.round(score/total*100) : 0), st = pct >= 100 ? 3 : pct >= 60 ? 2 : 1;
     P.best = P.best || {}; const k = bestKey(g.id); if(!(P.best[k] >= pct)) P.best[k] = pct; saveP();
     area.innerHTML = head(g) + `<div class="gq"><div>${starsHTML(st, true)}</div>
-      <h3 style="margin:6px 0">${note || `You got ${score} of ${total} right the first time!`}</h3>
+      <h3 style="margin:6px 0">${note || (AR ? `أجبت عن ${score} من ${total} صحيحًا من أول محاولة!` : `You got ${score} of ${total} right the first time!`)}</h3>
       <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px"><button class="btn big" id="again">Play again</button><button class="btn ghost big" id="gother">Other games</button></div></div>`;
     wireHead(); $("#again").onclick = ()=>play(g.id); $("#gother").onclick = hub;
     toast(st === 3 ? "Perfect! Masha'Allah! 🎉" : "Well done! 🎉", true);
@@ -191,8 +192,8 @@ RENDER.games = function(panel, s){
       if(qi >= pool.length) return finish(g, score, pool.length);
       const i = pool[qi], all = ws(i), want = all.slice(0, maxW), part = all.length > maxW; let pos = 0, slips = 0;
       let cards = shuffle(want.map((_,k)=>k)); if(cards.every((c,k)=>c===k)) cards.reverse();
-      area.innerHTML = head(g, `${Uc(s)} ${qi+1} of ${pool.length} · ⭐ ${score}`) + `<div class="gq">
-        <div class="hint">Tap the words in the right order${part ? ` (this is the start of a long ${U(s)})` : ""}.</div>
+      area.innerHTML = head(g, AR ? `${vName(s, qi+1)} من ${pool.length} · ⭐ ${score}` : `${Uc(s)} ${qi+1} of ${pool.length} · ⭐ ${score}`) + `<div class="gq">
+        <div class="hint">${AR ? `اضغط الكلمات بالترتيب الصحيح${part ? " (هذه بداية آية طويلة)" : ""}.` : `Tap the words in the right order${part ? ` (this is the start of a long ${U(s)})` : ""}.`}</div>
         ${G.diff === "hard" ? "" : `<button class="mini" id="ghear" aria-label="Listen">${ICO.sound}</button>`}
         <div class="bline ar" id="gbl"></div>
         <div class="gwords" id="gws">${cards.map(k=>`<button class="gopt ar" data-k="${k}">${want[k]}</button>`).join("")}</div>
@@ -211,11 +212,11 @@ RENDER.games = function(panel, s){
     const k = Math.min([3,5,7][lvl()], vs.length), rounds = Math.max(1, Math.round(G.count/5)); let ri = 0, score = 0;
     if(k < 2) return tooFew();
     const round = ()=>{
-      if(ri >= rounds) return finish(g, score, rounds, `You got ${score} of ${rounds} round${rounds===1?"":"s"} with no mistakes!`);
+      if(ri >= rounds) return finish(g, score, rounds, AR ? `أنهيت ${score} من ${rounds} بلا أخطاء!` : `You got ${score} of ${rounds} round${rounds===1?"":"s"} with no mistakes!`);
       const a = vs[Math.floor(Math.random()*(vs.length-k+1))], want = Array.from({length:k}, (_,j)=>a+j); let pos = 0, slips = 0;
       let cards = shuffle(want); if(cards.every((c,j)=>vt(c)===vt(want[j]))) cards.reverse();
       area.innerHTML = head(g, `Round ${ri+1} of ${rounds} · ⭐ ${score}`) + `<div class="gq">
-        <div class="hint">Tap the ${U(s)}s in the right order, starting with ${U(s)} ${a}.</div>
+        <div class="hint">${AR ? T(`اضغط الآيات بالترتيب الصحيح، ابتداءً من ${vName(s, a)}.`) : `Tap the ${U(s)}s in the right order, starting with ${U(s)} ${a}.`}</div>
         <div id="gplaced"></div><div id="gcards">${cards.map(i=>`<button class="gopt ar" data-i="${i}">${lead(i)}</button>`).join("")}</div>
         <button class="btn" id="gnext" style="margin-top:12px" hidden>${ri+1 < rounds ? "Next round" : "Finish"}</button></div>`;
       wireHead();

@@ -1,3 +1,6 @@
+/* Language: the build makes index.html (English) and ar.html (Arabic, no meanings) from the same code */
+const LANG = "en", AR = LANG === "ar";
+const OTHER_PAGE = AR ? "index.html" : "ar.html";
 // The page carries the word timings and audio index in a compact form; unpack them once
 for(const r in TIMING) for(const k in TIMING[r]){ const f = TIMING[r][k]; if(typeof f[0] === "number"){ const o = []; for(let i=0;i<f.length;i+=2) o.push([i/2+1, f[i], f[i+1]]); TIMING[r][k] = o; } }
 for(const r in AUDIO_IDX) for(const k in AUDIO_IDX[r]){ let off = 0; AUDIO_IDX[r][k] = AUDIO_IDX[r][k].map(len=>{ const p = [off, len]; off += len; return p; }); }
@@ -10,10 +13,21 @@ const ICO = {
   sound:svgI('<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>'),
   prev:svgI('<path d="M15 5l-7 7 7 7"/>'), next:svgI('<path d="M9 5l7 7-7 7"/>')
 };
+if(AR) [ICO.prev, ICO.next] = [ICO.next, ICO.prev];   // right-to-left: "next" points left
 const sayIco = st => st === "playing" ? ICO.pause : st === "paused" ? ICO.play : ICO.sound;
 const STAR_D = '<path d="M12 3l2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 16.9 6.6 19.8l1.1-6.1L3.2 9.4l6.1-.8z"/>';
 const starsHTML = (n, big)=>`<span class="st3${big ? " big" : ""}" role="img" aria-label="${n} of 3 stars">${[0,1,2].map(i=>`<svg viewBox="0 0 24 24" class="${i < n ? "on" : ""}" aria-hidden="true">${STAR_D}</svg>`).join("")}</span>`;
-const MODES = [
+/* Language: the build makes index.html (English) and ar.html (Arabic, no meanings) from the same code */
+const arDigits = t => String(t).replace(/\d/g, d => "٠١٢٣٤٥٦٧٨٩"[d]);
+// Arabic counting words: 1 آية, 2 آيتان, 3–10 آيات, 11+ آية
+function arCount(n, s){
+  const one = s.pt ? "مقطع" : "آية", two = s.pt ? "مقطعان" : "آيتان", few = s.pt ? "مقاطع" : "آيات";
+  return n === 1 ? one : n === 2 ? two : arDigits(n) + " " + (n <= 10 ? few : one);
+}
+const arDays = n => n === 0 ? "٠ أيام" : n === 1 ? "يوم واحد" : n === 2 ? "يومان" : arDigits(n) + (n >= 3 && n <= 10 ? " أيام" : " يومًا");
+const countLbl = (s, n=s.v.length)=> AR ? arCount(n, s) : `${n} ${U(s)}s`;
+const sName = s => AR ? (s.pt ? "آية الكرسي" : "سورة " + (ARV[s.n] || s.ar)) : s.tr;
+const MODES_ALL = [
   {id:"review", label:"Review"},
   {id:"repeat", label:"Listen & Repeat"},
   {id:"hide", label:"Hide & Reveal"},
@@ -22,6 +36,7 @@ const MODES = [
   {id:"games", label:"Games"},
   {id:"meaning", label:"Meaning"}
 ];
+const MODES = AR ? MODES_ALL.filter(m=>m.id !== "meaning") : MODES_ALL;   // the Arabic page shows no meanings
 // Each look has its own surah colours: Andalus uses the tile colours, Clean a single teal
 const PALETTES = {andalus:["#0F5F66","#B4532A","#1F4E8C","#7A5A12","#1E7A5A","#7E2636"], clean:["#0F766E"]};
 const colorOf = n => { const p = PALETTES[S.look] || PALETTES.andalus; return p[(((n-78) % p.length) + p.length) % p.length]; };
@@ -79,13 +94,18 @@ function arcadeSVG(){
 // Andalus only: the verse swings in like a turning page
 function pageTurn(el, back){
   if(S.look === "clean" || !el || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) return;
+  if(AR) back = !back;   // an Arabic book turns the other way
   el.classList.remove("turnF", "turnB"); void el.offsetWidth; el.classList.add(back ? "turnB" : "turnF");
 }
 applyTheme();
+if(AR){   // the Arabic page shows every number in Arabic-Indic digits
+  const conv = n=>{ if(n.nodeType === 3){ if(/\d/.test(n.nodeValue)) n.nodeValue = arDigits(n.nodeValue); } else if(n.nodeType === 1 && !/^(SCRIPT|STYLE|INPUT|TEXTAREA)$/.test(n.nodeName)) n.childNodes.forEach(conv); };
+  new MutationObserver(ms=>ms.forEach(m=>{ if(m.type === "characterData") conv(m.target); else m.addedNodes.forEach(conv); })).observe(document.documentElement, {childList:true, subtree:true, characterData:true});
+}
 
 let profiles = store.get("profiles", null), curId = store.get("cur", null), P = null;
 if(!profiles || !profiles.length){
-  profiles = [{id:"p1", name:"My stars", emoji:"🌟"}]; curId = "p1";
+  profiles = [{id:"p1", name: AR ? "نجومي" : "My stars", emoji:"🌟"}]; curId = "p1";
   store.set("profiles", profiles); store.set("cur", curId);
   store.set("p_p1", {progress: store.get("progress", {})});
 }
@@ -121,7 +141,9 @@ const U = s => s.pt ? "part" : "verse", Uc = s => s.pt ? "Part" : "Verse";
 const vMark = (s, i) => s.pt ? (i === s.v.length ? `﴿${arNum(s.an)}﴾` : "") : `﴿${arNum(i)}﴾`;
 const mkHTML = (s, i) => s.pt ? `<span class="mk pk">${i}</span>${i === s.v.length ? ` <span class="aya">${vMark(s, i)}</span>` : ""}` : `<span class="mk">${vMark(s, i)}</span>`;
 const numLbl = (s, i) => s.pt ? String(i) : arNum(i);
-const sLabel = s => s.pt ? `${s.tr} (${s.ref})` : `${s.n}. ${s.tr}`;
+const Ups = s => AR ? (s.pt ? "المقاطع" : "الآيات") : Uc(s)+"s";
+const vName = (s, i)=> AR ? (s.pt ? "المقطع " : "الآية ") + arDigits(i) : U(s)+" "+i;
+const sLabel = s => AR ? (s.pt ? "آية الكرسي (البقرة ٢٥٥)" : `${arDigits(s.n)}. ${ARV[s.n] || s.ar}`) : s.pt ? `${s.tr} (${s.ref})` : `${s.n}. ${s.tr}`;
 const ARV = {"1":"الفَاتِحَة","2":"آيَةُ الكُرْسِيّ","78":"النَّبَأ","79":"النَّازِعَات","80":"عَبَسَ","81":"التَّكْوِير","82":"الانْفِطَار","83":"المُطَفِّفِين","84":"الانْشِقَاق","85":"البُرُوج","86":"الطَّارِق","87":"الأَعْلَى","88":"الغَاشِيَة","89":"الفَجْر","90":"البَلَد","91":"الشَّمْس","92":"اللَّيْل","93":"الضُّحَى","94":"الشَّرْح","95":"التِّين","96":"العَلَق","97":"القَدْر","98":"البَيِّنَة","99":"الزَّلْزَلَة","100":"العَادِيَات","101":"القَارِعَة","102":"التَّكَاثُر","103":"العَصْر","104":"الهُمَزَة","105":"الفِيل","106":"قُرَيْش","107":"المَاعُون","108":"الكَوْثَر","109":"الكَافِرُون","110":"النَّصْر","111":"المَسَد","112":"الإِخْلَاص","113":"الفَلَق","114":"النَّاس"};   // surah names with their vowel marks, for the home page
 // Al-Fatihah always comes first and Ayat al-Kursi last; the order setting turns the rest (78 to 114) around
 const ordered = (list, desc) => { const rest = list.filter(s=>s.n >= 78); return list.filter(s=>s.n === 1).concat(desc ? rest.reverse() : rest, list.filter(s=>s.pt)); };
@@ -426,16 +448,16 @@ function planCardHTML(){
   const td = planToday(), st = streakNow(), pl = P.plan;
   let rows = "";
   if(td.newS){ const s = surah(td.newS);
-    rows += `<div class="prow ${td.newDone?"done":""}"><div class="pt">🆕 New: ${s.tr}, ${td.newFrom===td.newTo ? U(s)+" "+td.newFrom : U(s)+"s "+td.newFrom+"–"+td.newTo}</div>
+    rows += `<div class="prow ${td.newDone?"done":""}"><div class="pt">${AR ? `🆕 جديد: ${sName(s)}، ${td.newFrom===td.newTo ? vName(s, td.newFrom) : (s.pt ? "المقاطع " : "الآيات ")+td.newFrom+"–"+td.newTo}` : `🆕 New: ${s.tr}, ${td.newFrom===td.newTo ? U(s)+" "+td.newFrom : U(s)+"s "+td.newFrom+"–"+td.newTo}`}</div>
       <button class="btn small" data-go="new" style="background:var(--accent)">Start</button><button class="tick ${td.newDone?"on":""}" data-tick="new" aria-label="Mark as done">✓</button></div>`; }
   td.revs.forEach(n=>{ const s = surah(n), d = td.revDone[n];
-    rows += `<div class="prow ${d?"done":""}"><div class="pt">Review: ${s.tr}</div>
+    rows += `<div class="prow ${d?"done":""}"><div class="pt">${AR ? "مراجعة: "+sName(s) : "Review: "+s.tr}</div>
       <button class="btn small" data-go="rev" data-n="${n}" style="background:var(--accent)">Start</button><button class="tick ${d?"on":""}" data-tick="rev" data-n="${n}" aria-label="Mark as done">✓</button></div>`; });
   const allDone = (!td.newS || td.newDone) && td.revs.every(n=>td.revDone[n]);
   if(!rows) rows = `<div class="prow"><div class="pt">Nothing is due today. 🌿</div></div>`;
   else if(allDone) rows += `<div class="prow"><div class="pt">All done for today, masha'Allah! 🎉</div></div>`;
   if(!pl.cur) rows += `<div class="prow"><div class="pt">Ready for a new surah?</div><button class="btn small" id="planSetup2" style="background:var(--accent)">Pick one</button></div>`;
-  return `<div class="plan"><h3><span>Today's plan</span><span class="streak">🔥 ${st} day${st===1?"":"s"}</span></h3>${rows}
+  return `<div class="plan"><h3><span>Today's plan</span><span class="streak">🔥 ${AR ? arDays(st) : `${st} day${st===1?"":"s"}`}</span></h3>${rows}
     <button class="linkbtn" id="planSetup">Change plan</button></div>`;
 }
 function wirePlanCard(root){
@@ -471,7 +493,7 @@ function openPlanSetup(){
   const q = s=>$(s, bg);
   const fillStart = ()=>{
     q("#pstartw").hidden = !cur; if(!cur) return;
-    const n = surah(cur).v.length; startAt = Math.min(startAt, n); q("#pstartl").textContent = "Start from "+U(surah(cur));
+    const n = surah(cur).v.length; startAt = Math.min(startAt, n); q("#pstartl").textContent = AR ? (surah(cur).pt ? "ابدأ من المقطع" : "ابدأ من الآية") : "Start from "+U(surah(cur));
     q("#pstart").innerHTML = Array.from({length:n}, (_,i)=>`<option value="${i+1}" ${i+1===startAt?"selected":""}>${i+1}</option>`).join("");
   };
   const seg = (id, v)=>q("#"+id).querySelectorAll("button").forEach(b=>b.classList.toggle("on", b.dataset.v===String(v)));
@@ -507,9 +529,9 @@ function gate(fn){
   if(!S.lock) return fn();
   const a = 3+Math.floor(Math.random()*7), b = 3+Math.floor(Math.random()*7);
   const bg = openSheet(`<h3>Grown-ups only</h3><p class="hint">Ask a grown-up to answer: what is <b>${a} × ${b}</b>?</p>
-    <input type="number" inputmode="numeric" id="gans" autocomplete="off" aria-label="Answer">
+    <input type="text" inputmode="numeric" id="gans" autocomplete="off" aria-label="Answer">
     <div style="display:flex;gap:8px;margin-top:12px"><button class="btn ghost" id="gno" style="flex:1">Cancel</button><button class="btn" id="gok" style="flex:1;background:var(--accent)">OK</button></div>`);
-  const tryIt = ()=>{ if(+$("#gans", bg).value === a*b){ bg.close(); fn(); } else { $("#gans", bg).value = ""; toast("Not quite. Try again."); } };
+  const tryIt = ()=>{ if(+$("#gans", bg).value.replace(/[٠-٩]/g, d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).trim() === a*b){ bg.close(); fn(); } else { $("#gans", bg).value = ""; toast("Not quite. Try again."); } };
   $("#gok", bg).onclick = tryIt; $("#gno", bg).onclick = bg.close;
   $("#gans", bg).onkeydown = e=>{ if(e.key === "Enter") tryIt(); };
 }
@@ -526,11 +548,13 @@ function openSettings(s){
     <div class="slbl">Design</div>
     <div class="seg" id="slook"><button data-v="andalus">Andalus</button><button data-v="clean">Clean</button></div>
     <div class="seg" id="stheme" style="margin-top:8px"><button data-v="light">Light</button><button data-v="dark">Dark</button></div>
-    <div class="slbl">English meaning</div>
+    ${AR ? "" : `<div class="slbl">English meaning</div>
     ${meanSegHTML("smean")}
-    <p class="hint" data-meannote style="margin:8px 0 0"></p>
-    <div class="slbl">Show under each verse in Review</div>
-    ${ck("cTr", S.showTr, "Transliteration")}${ck("cMn", S.showMn, "Meaning (English)")}
+    <p class="hint" data-meannote style="margin:8px 0 0"></p>`}
+    ${AR ? "" : `<div class="slbl">Show under each verse in Review</div>
+    ${ck("cTr", S.showTr, "Transliteration")}${ck("cMn", S.showMn, "Meaning (English)")}`}
+    <div class="slbl">Language</div>
+    <a class="btn ghost small langlink" href="${OTHER_PAGE}">${AR ? "English" : "العربية"}</a>
     <div class="slbl">Tabs to show</div>
     ${MODES.filter(m=>m.id!=="review").map(m=>`<label class="chk"><input type="checkbox" data-tab="${m.id}" ${S.hiddenTabs.includes(m.id)?"":"checked"}> ${m.label}</label>`).join("")}
     <div class="slbl">Surahs</div>
@@ -541,7 +565,7 @@ function openSettings(s){
     <button class="btn big" id="sdone" style="width:100%;margin-top:14px;background:var(--accent)">Done</button>`, ()=>{ stopAudio(); onStopHooks = []; render(); });
   const q = x=>$(x, bg);
   const seg = (id, v)=>q("#"+id).querySelectorAll("button").forEach(b=>b.classList.toggle("on", b.dataset.v===String(v)));
-  const pickLabel = ()=>{ q("#spick").textContent = `Choose surahs (${DATA.length-S.hiddenSurahs.length} of ${DATA.length} shown)`; };
+  const pickLabel = ()=>{ q("#spick").textContent = AR ? `اختر السور (${DATA.length-S.hiddenSurahs.length} من ${DATA.length} ظاهرة)` : `Choose surahs (${DATA.length-S.hiddenSurahs.length} of ${DATA.length} shown)`; };
   seg("srate", S.rate); seg("stheme", S.theme); seg("slook", S.look); seg("sorder", S.order); pickLabel(); refreshMeans();
   const setFs = d=>{ S.fs = Math.round(Math.min(1.6, Math.max(0.8, S.fs+d))*10)/10; saveS(); applyTheme(); };
   q("#fsm").onclick = ()=>setFs(-0.1); q("#fsp").onclick = ()=>setFs(0.1);
@@ -554,8 +578,7 @@ function openSettings(s){
   };
   const segSet = (id, k, after)=>{ q("#"+id).onclick = e=>{ const b = e.target.closest("button"); if(!b) return; S[k] = k==="rate" ? +b.dataset.v : b.dataset.v; saveS(); seg(id, S[k]); if(after) after(); }; };
   segSet("srate", "rate", applyRate); segSet("stheme", "theme", applyTheme); segSet("slook", "look", applyTheme); segSet("sorder", "order");
-  q("#cTr").onchange = e=>{ S.showTr = e.target.checked; saveS(); };
-  q("#cMn").onchange = e=>{ S.showMn = e.target.checked; saveS(); };
+  if(q("#cTr")){ q("#cTr").onchange = e=>{ S.showTr = e.target.checked; saveS(); }; q("#cMn").onchange = e=>{ S.showMn = e.target.checked; saveS(); }; }
   q("#cLock").onchange = e=>{ S.lock = e.target.checked; saveS(); };
   bg.querySelectorAll("[data-tab]").forEach(c=>c.onchange = ()=>{
     S.hiddenTabs = [...bg.querySelectorAll("[data-tab]")].filter(x=>!x.checked).map(x=>x.dataset.tab); saveS(); });
@@ -588,7 +611,7 @@ function openProfiles(){
   const draw = ()=>{
     q("#plist").innerHTML = profiles.map(p=>`<button class="ropt ${p.id===curId?"on":""}" data-p="${p.id}"><span>${p.emoji} ${esc(p.name)}</span><span>${p.id===curId?"✓":""}</span></button>`).join("");
     q("#pemo").querySelectorAll("button").forEach(b=>b.classList.toggle("on", b.dataset.e===emo));
-    armed = false; q("#pdel").textContent = profiles.length > 1 ? `Remove ${curProfile().name}` : ""; q("#pdel").hidden = profiles.length < 2;
+    armed = false; q("#pdel").textContent = profiles.length > 1 ? (AR ? `حذف ${curProfile().name}` : `Remove ${curProfile().name}`) : ""; q("#pdel").hidden = profiles.length < 2;
   };
   q("#plist").onclick = e=>{ const b = e.target.closest("[data-p]"); if(!b) return; curId = b.dataset.p; store.set("cur", curId); loadP(); modeState = {}; draw(); };
   q("#pemo").onclick = e=>{ const b = e.target.closest("button"); if(b){ emo = b.dataset.e; draw(); } };
@@ -599,7 +622,7 @@ function openProfiles(){
   };
   q("#pdel").onclick = ()=>{
     if(profiles.length < 2) return;
-    if(!armed){ armed = true; q("#pdel").textContent = `Tap again to remove ${curProfile().name} and their stars`; return; }
+    if(!armed){ armed = true; q("#pdel").textContent = AR ? `اضغط مرة أخرى لحذف ${curProfile().name} ونجومه` : `Tap again to remove ${curProfile().name} and their stars`; return; }
     store.del("p_"+curId); profiles = profiles.filter(p=>p.id!==curId); store.set("profiles", profiles); curId = profiles[0].id; store.set("cur", curId); loadP(); modeState = {}; draw();
   };
   q("#pclose").onclick = bg.close;
@@ -660,8 +683,8 @@ function render(){
       <div class="toprow">
         <button class="back" id="back" aria-label="Home">${ICO.home}</button>
         <div class="title">
-          <div class="t1" id="t1">${s.tr} <span class="ar">${s.ar}</span></div>
-          <div class="t2">${s.pt ? "Al-Baqarah "+s.ref : "Surah "+s.n} · ${info.name} · ${s.v.length} ${U(s)}s</div>
+          <div class="t1" id="t1">${AR ? `<span class="ar">${sName(s)}</span>` : `${s.tr} <span class="ar">${s.ar}</span>`}</div>
+          <div class="t2">${AR ? (s.pt ? "سورة البقرة، الآية ٢٥٥ · " : `السورة رقم ${s.n} · `) + countLbl(s) : `${s.pt ? "Al-Baqarah "+s.ref : "Surah "+s.n} · ${info.name} · ${countLbl(s)}`}</div>
         </div>
         <button class="back" id="gear" aria-label="Settings">${ICO.gear}</button>
       </div>
@@ -672,7 +695,7 @@ function render(){
       </div>
     </div>
     <div class="panel" id="panel"></div>
-    <div class="foot">Recitation: ${RECITERS[S.reciter].name} · Meanings: <span data-meanfoot>${meanFoot()}</span> · <button class="linkbtn" id="about">About</button></div>`;
+    <div class="foot">${AR ? `التلاوة: ${RECITERS[S.reciter].ar}` : `Recitation: ${RECITERS[S.reciter].name} · Meanings: <span data-meanfoot>${meanFoot()}</span>`} · <button class="linkbtn" id="about">About</button></div>`;
   $("#about").onclick = openAbout;
   $("#gear").onclick = ()=>gate(()=>openSettings(s));
   $("#back").onclick = ()=>go(null);
@@ -686,6 +709,18 @@ function render(){
   refreshMeans();
 }
 function openAbout(){
+  if(AR){
+    const bg = openSheet(`<h3>عن التطبيق</h3>
+      <p class="about">تطبيق يساعد الأطفال على حفظ قصار السور: الفاتحة، وجزء عمّ، وآية الكرسي. لا يحتاج إلى حساب، ويُحفظ التقدّم على هذا الجهاز فقط.</p>
+      <div class="slbl">المصادر</div>
+      <p class="about"><b>النص القرآني:</b> بالرسم العثماني.<br>
+        <b>التلاوات:</b> ${Object.values(RECITERS).map(r=>r.ar).join("، ")}.<br>
+        <b>توقيت الكلمات:</b> Quran.com.</p>
+      <div class="slbl">كُتب بالذكاء الاصطناعي</div>
+      <p class="about">تشكيل أسماء السور على الصفحة الرئيسية كتبه الذكاء الاصطناعي (Claude)، فيُرجى مراجعته مع معلّم.</p>
+      <button class="btn big" id="abclose" style="width:100%;margin-top:14px;background:var(--accent)">إغلاق</button>`);
+    $("#abclose", bg).onclick = bg.close; return;
+  }
   const bg = openSheet(`<h3>About this app</h3>
     <div class="slbl">Written by AI</div>
     <p class="about">The <b>simplified meanings</b>, the <b>word meanings</b>, and the <b>stories and lessons</b> were written by an AI (Claude) to help children understand. They are not an official translation and may contain mistakes. Please check them with a teacher.</p>
@@ -713,7 +748,7 @@ const normAr = t => String(t).replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640\u
 const searchKeys = {};
 // How well a surah fits what was typed: 3 = exact name or number, 2 = starts with it, 1 = contains it, 0 = no match
 function surahScore(s, q){
-  q = String(q).trim(); if(!q) return 1;
+  q = String(q).replace(/[٠-٩]/g, d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).trim(); if(!q) return 1;
   if(!searchKeys[s.n]){
     const names = [s.tr.replace(/^[^-]*-/, ""), ...(ALIASES[s.n]||"").split(" ")].map(normEn).filter(Boolean), kid = INFO[s.n].name;
     const arName = normAr(s.ar);
@@ -746,7 +781,7 @@ function renderHome(app){
   document.documentElement.style.setProperty("--sc", "var(--accent)");
   const p = curProfile();
   app.innerHTML = `
-    <div class="homebar"><button class="chip" id="who" aria-label="Change child">${p.emoji} ${esc(p.name)} ▾</button><span class="hbtns"><button class="speed" id="lookbtn" aria-label="Switch design">${S.look === "clean" ? "Andalus" : "Clean"}</button><button class="speed" id="gear" aria-label="Settings">${ICO.gear}</button></span></div>
+    <div class="homebar"><button class="chip" id="who" aria-label="Change child">${p.emoji} ${esc(p.name)} ▾</button><span class="hbtns"><a class="speed langbtn" href="${OTHER_PAGE}" lang="${AR ? "en" : "ar"}">${AR ? "EN" : "عربي"}</a><button class="speed" id="lookbtn" aria-label="Switch design">${S.look === "clean" ? "Andalus" : "Clean"}</button><button class="speed" id="gear" aria-label="Settings">${ICO.gear}</button></span></div>
     <div class="hero">
       ${S.look === "clean" ? "" : arcadeSVG()}
       <h1>My Quran Garden</h1>
@@ -773,11 +808,11 @@ function renderHome(app){
     $("#ord").textContent = S.order === "desc" ? "↑ 114 → 78" : "↓ 78 → 114";
     $("#sgrid").innerHTML = visibleSurahs().map(s=>{
       const i = INFO[s.n], st = starCount(s.n), c = colorOf(s.n);
-      return `<button class="scard" data-n="${s.n}" style="--c:${c}" aria-label="${s.tr}, ${i.name}"><div class="sin">
-        <span class="num${s.ref ? " long" : ""}">${s.ref || s.n}</span>
+      return `<button class="scard" data-n="${s.n}" style="--c:${c}" aria-label="${AR ? sName(s) : s.tr+", "+i.name}"><div class="sin">
+        <span class="num${s.ref && !AR ? " long" : ""}">${AR && s.pt ? s.an : s.ref || s.n}</span>
         <div class="ar arname">${ARV[s.n] || s.ar}</div>
-        <div class="sinfo"><div class="enname">${s.tr}</div>
-        <div class="sub">${i.name} · ${s.v.length} ${U(s)}s</div>
+        <div class="sinfo">${AR ? "" : `<div class="enname">${s.tr}</div>`}
+        <div class="sub">${AR ? countLbl(s) : `${i.name} · ${countLbl(s)}`}</div>
         <div class="stars" title="Stars for Memorize, Listen & Repeat, Hide & Reveal">${starsHTML(st)}</div></div>
       </div></button>`;}).join("");
     app.querySelectorAll(".scard").forEach(b=>b.onclick=()=>go(+b.dataset.n,"review"));
